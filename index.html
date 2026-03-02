@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>証拠編集ツール</title>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-<script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
@@ -38,7 +37,7 @@ h1 {
 }
 .stamp-config {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
   flex-wrap: wrap;
   margin-bottom: 20px;
@@ -59,8 +58,13 @@ h1 {
   min-width: 80px;
 }
 .stamp-config input[type="number"] {
-  width: 80px;
+  width: 70px;
   text-align: center;
+}
+.config-label {
+  font-size: 15px;
+  color: #333;
+  font-weight: 500;
 }
 .sub-number-group {
   display: flex;
@@ -68,16 +72,16 @@ h1 {
   gap: 6px;
 }
 .sub-number-group .sep {
-  font-size: 18px;
-  font-weight: bold;
+  font-size: 15px;
+  font-weight: 500;
   color: #333;
 }
 .btn-add-sub, .btn-remove-sub {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: none;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: bold;
   cursor: pointer;
   display: flex;
@@ -93,6 +97,9 @@ h1 {
 .btn-remove-sub {
   background: #e74c3c;
   color: #fff;
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
 }
 .btn-remove-sub:hover { background: #c0392b; }
 .preview-label {
@@ -105,25 +112,24 @@ h1 {
   background: #fff;
   border: 2px solid #c0392b;
   color: #c0392b;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: bold;
-  padding: 6px 18px;
+  padding: 5px 14px;
   border-radius: 4px;
   margin-bottom: 20px;
-  min-height: 38px;
-  letter-spacing: 1px;
+  min-height: 34px;
+  letter-spacing: 0.5px;
 }
 .dropzone {
   border: 2.5px dashed #b0b8c9;
   border-radius: 12px;
-  padding: 48px 20px;
+  padding: 40px 20px;
   text-align: center;
   color: #888;
   font-size: 16px;
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
   margin-bottom: 16px;
-  position: relative;
 }
 .dropzone.dragover {
   border-color: #4a6cf7;
@@ -134,8 +140,8 @@ h1 {
   display: none;
 }
 .dropzone-icon {
-  font-size: 40px;
-  margin-bottom: 8px;
+  font-size: 36px;
+  margin-bottom: 6px;
   display: block;
   color: #b0b8c9;
 }
@@ -145,17 +151,25 @@ h1 {
 .file-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   background: #f8f9fb;
   border-radius: 8px;
   padding: 10px 14px;
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: 13px;
+  gap: 8px;
 }
-.file-item .name { color: #333; font-weight: 500; }
-.file-item .arrow { color: #4a6cf7; margin: 0 10px; }
-.file-item .new-name { color: #1a8; font-weight: 500; }
-.file-item .status { margin-left: 10px; font-size: 13px; }
+.file-item .name {
+  color: #333;
+  font-weight: 500;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-item .arrow { color: #4a6cf7; flex-shrink: 0; }
+.file-item .new-name { color: #1a8; font-weight: 600; flex-shrink: 0; }
+.file-item .status { flex-shrink: 0; font-size: 12px; }
 .file-item .status.done { color: #27ae60; }
 .file-item .status.processing { color: #f39c12; }
 .file-item .status.error { color: #e74c3c; }
@@ -163,9 +177,10 @@ h1 {
   background: none;
   border: none;
   color: #999;
-  font-size: 18px;
+  font-size: 16px;
   cursor: pointer;
-  padding: 0 4px;
+  padding: 0 2px;
+  flex-shrink: 0;
 }
 .btn-remove-file:hover { color: #e74c3c; }
 .btn-process {
@@ -210,6 +225,12 @@ h1 {
   width: 60px;
   text-align: center;
 }
+.batch-hint {
+  font-size: 12px;
+  color: #888;
+  margin-top: 4px;
+  margin-bottom: 8px;
+}
 </style>
 </head>
 <body>
@@ -226,17 +247,17 @@ h1 {
       <option value="資料">資料</option>
     </select>
 
-    <input type="number" id="mainNumber" min="1" max="200" value="1" placeholder="番号">
+    <span class="config-label" id="labelPre">第</span>
+    <input type="number" id="mainNumber" min="1" max="200" value="1">
+    <span class="config-label" id="labelPost">号証</span>
 
-    <div class="sub-number-group" id="subNumberGroup">
-      <!-- sub numbers will be added here dynamically -->
-    </div>
+    <div id="subNumberGroup"></div>
 
     <button class="btn-add-sub" id="btnAddSub" title="枝番を追加">＋</button>
   </div>
 
   <div class="preview-label">スタンプ プレビュー:</div>
-  <div class="stamp-preview" id="stampPreview">甲1</div>
+  <div class="stamp-preview" id="stampPreview">甲第1号証</div>
 
   <div class="section-title" style="margin-top:16px;">スタンプ位置・サイズ</div>
   <div class="position-config">
@@ -248,18 +269,19 @@ h1 {
       <option value="bottom-left">左下</option>
     </select>
     <label>文字サイズ:</label>
-    <input type="number" class="stamp-config size-input" id="stampSize" min="10" max="72" value="28">
+    <input type="number" class="stamp-config size-input" id="stampSize" min="10" max="72" value="24">
     <span style="font-size:13px;color:#888;">pt</span>
   </div>
 
   <div class="section-title" style="margin-top:16px;">ファイル（PDF / JPEG / PNG）</div>
   <div class="dropzone" id="dropzone">
     <span class="dropzone-icon">&#128196;</span>
-    PDF・画像ファイルをここにドラッグ＆ドロップ<br>
-    <span style="font-size:13px;color:#aaa;">またはクリックしてファイルを選択（PDF, JPEG, PNG）</span>
+    ファイルをここにドラッグ＆ドロップ<br>
+    <span style="font-size:13px;color:#aaa;">またはクリックして選択（PDF, JPEG, PNG）複数可</span>
     <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png" multiple>
   </div>
 
+  <div class="batch-hint" id="batchHint" style="display:none;"></div>
   <div class="file-list" id="fileList"></div>
 
   <button class="btn-process" id="btnProcess" disabled>スタンプを押して出力</button>
@@ -282,38 +304,53 @@ const fileList = document.getElementById('fileList');
 const btnProcess = document.getElementById('btnProcess');
 const stampPosition = document.getElementById('stampPosition');
 const stampSize = document.getElementById('stampSize');
-
-// --- Font cache ---
-let cachedFontBytes = null;
-
-async function loadFont() {
-  if (cachedFontBytes) return cachedFontBytes;
-  const fontUrl = 'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/OTF/Japanese/NotoSansCJKjp-Bold.otf';
-  const resp = await fetch(fontUrl);
-  if (!resp.ok) throw new Error('フォント読み込み失敗: ' + resp.status);
-  cachedFontBytes = await resp.arrayBuffer();
-  return cachedFontBytes;
-}
+const labelPre = document.getElementById('labelPre');
+const labelPost = document.getElementById('labelPost');
+const batchHint = document.getElementById('batchHint');
 
 // --- Stamp Label ---
-function getStampLabel() {
-  let label = category.value + mainNumber.value;
+function getStampLabel(fileIndex) {
+  const cat = category.value;
+  const num = parseInt(mainNumber.value) || 1;
+  const idx = fileIndex || 0;
+
   if (subNumbers.length > 0) {
-    label += '－' + subNumbers.map(s => s.value || '').join('－');
+    // Auto-increment last sub-number
+    const lastSubVal = parseInt(subNumbers[subNumbers.length - 1].value) || 1;
+    const subParts = subNumbers.map((s, si) => {
+      if (si === subNumbers.length - 1) return lastSubVal + idx;
+      return s.value || '1';
+    });
+    if (cat === '資料') {
+      return '資料' + num + 'の' + subParts.join('の');
+    }
+    return cat + '第' + num + '号証の' + subParts.join('の');
+  } else {
+    // Auto-increment main number
+    const n = num + idx;
+    if (cat === '資料') return '資料' + n;
+    return cat + '第' + n + '号証';
   }
-  return label;
 }
 
-function getFileName() {
-  let name = category.value + mainNumber.value;
-  if (subNumbers.length > 0) {
-    name += '-' + subNumbers.map(s => s.value || '').join('-');
+function getFileName(fileIndex) {
+  return getStampLabel(fileIndex);
+}
+
+function updateCategoryLabels() {
+  const cat = category.value;
+  if (cat === '資料') {
+    labelPre.style.display = 'none';
+    labelPost.style.display = 'none';
+  } else {
+    labelPre.style.display = '';
+    labelPost.style.display = '';
   }
-  return name;
 }
 
 function updatePreview() {
-  stampPreview.textContent = getStampLabel();
+  stampPreview.textContent = getStampLabel(0);
+  updateCategoryLabels();
   updateFileList();
   btnProcess.disabled = files.length === 0;
 }
@@ -327,16 +364,16 @@ function addSubNumber() {
 
   const sep = document.createElement('span');
   sep.className = 'sep';
-  sep.textContent = '－';
+  sep.textContent = 'の';
 
   const input = document.createElement('input');
   input.type = 'number';
   input.min = 1;
   input.max = 200;
   input.value = 1;
-  input.style.width = '70px';
+  input.style.width = '60px';
   input.style.textAlign = 'center';
-  input.style.padding = '8px 8px';
+  input.style.padding = '8px 6px';
   input.style.border = '1.5px solid #ccc';
   input.style.borderRadius = '8px';
   input.style.fontSize = '15px';
@@ -344,7 +381,7 @@ function addSubNumber() {
 
   const btnRemove = document.createElement('button');
   btnRemove.className = 'btn-remove-sub';
-  btnRemove.textContent = '×';
+  btnRemove.textContent = '\u00d7';
   btnRemove.title = '枝番を削除';
   btnRemove.addEventListener('click', () => removeSubNumber(idx));
 
@@ -407,6 +444,19 @@ function addFiles(fileListInput) {
 
 function updateFileList() {
   fileList.innerHTML = '';
+
+  // Batch hint
+  if (files.length > 1) {
+    batchHint.style.display = '';
+    if (subNumbers.length > 0) {
+      batchHint.textContent = '※ 複数ファイル: 枝番が自動で連番になります';
+    } else {
+      batchHint.textContent = '※ 複数ファイル: 号証番号が自動で連番になります';
+    }
+  } else {
+    batchHint.style.display = 'none';
+  }
+
   files.forEach((f, i) => {
     const div = document.createElement('div');
     div.className = 'file-item';
@@ -421,11 +471,11 @@ function updateFileList() {
 
     const newName = document.createElement('span');
     newName.className = 'new-name';
-    newName.textContent = getFileName() + '.pdf';
+    newName.textContent = getFileName(i) + '.pdf';
 
     const status = document.createElement('span');
     status.className = 'status ' + (f.status === 'done' ? 'done' : f.status === 'processing' ? 'processing' : f.status === 'error' ? 'error' : '');
-    status.textContent = f.status === 'done' ? '完了' : f.status === 'processing' ? '処理中...' : f.status === 'error' ? 'エラー' : '';
+    status.textContent = f.status === 'done' ? '\u2713 完了' : f.status === 'processing' ? '処理中...' : f.status === 'error' ? '\u2717 エラー' : '';
 
     const btnRemove = document.createElement('button');
     btnRemove.className = 'btn-remove-file';
@@ -455,7 +505,51 @@ function isImageFile(f) {
   return name.endsWith('.jpg') || name.endsWith('.jpeg') || name.endsWith('.png');
 }
 
-// --- Helper: create PDF from image ---
+// --- Canvas-based stamp image (no font download needed) ---
+async function createStampImageBytes(label, fontSize) {
+  await document.fonts.ready;
+
+  const scale = 3;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const fontStr = 'bold ' + (fontSize * scale) + 'px "Yu Gothic UI","Yu Gothic","Meiryo","Hiragino Sans",sans-serif';
+  ctx.font = fontStr;
+  const metrics = ctx.measureText(label);
+
+  const pad = 8 * scale;
+  const bw = 2 * scale;
+
+  const w = Math.ceil(metrics.width) + pad * 2 + bw * 2;
+  const h = Math.ceil(fontSize * scale * 1.25) + pad * 2 + bw * 2;
+
+  canvas.width = w;
+  canvas.height = h;
+
+  // White background
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+
+  // Red border
+  ctx.strokeStyle = '#c0382b';
+  ctx.lineWidth = bw;
+  ctx.strokeRect(bw / 2, bw / 2, w - bw, h - bw);
+
+  // Red text
+  ctx.fillStyle = '#c0382b';
+  ctx.font = fontStr;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, pad + bw, h / 2 + scale);
+
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+  return {
+    bytes: new Uint8Array(await blob.arrayBuffer()),
+    displayWidth: w / scale,
+    displayHeight: h / scale,
+  };
+}
+
+// --- Helper: create PDF from image (minimal whitespace, auto orientation) ---
 async function createPdfFromImage(file) {
   const arrayBuffer = await file.arrayBuffer();
   const pdfDoc = await PDFLib.PDFDocument.create();
@@ -468,24 +562,40 @@ async function createPdfFromImage(file) {
     image = await pdfDoc.embedJpg(arrayBuffer);
   }
 
-  // A4 size in points
-  const A4_WIDTH = 595.28;
-  const A4_HEIGHT = 841.89;
-  const MARGIN = 40;
-
-  const maxW = A4_WIDTH - MARGIN * 2;
-  const maxH = A4_HEIGHT - MARGIN * 2;
-
   const imgW = image.width;
   const imgH = image.height;
-  const scale = Math.min(maxW / imgW, maxH / imgH, 1);
-  const drawW = imgW * scale;
-  const drawH = imgH * scale;
+  const A4_SHORT = 595.28;
+  const A4_LONG = 841.89;
 
-  const page = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
+  let pageW, pageH, drawW, drawH;
+
+  if (imgW >= imgH) {
+    // Landscape: long side = A4_LONG
+    pageW = A4_LONG;
+    pageH = A4_LONG * (imgH / imgW);
+    // Clamp height to reasonable range
+    if (pageH > A4_SHORT * 1.2) {
+      pageH = A4_SHORT;
+      pageW = A4_SHORT * (imgW / imgH);
+    }
+  } else {
+    // Portrait: long side = A4_LONG
+    pageH = A4_LONG;
+    pageW = A4_LONG * (imgW / imgH);
+    // Clamp width to reasonable range
+    if (pageW > A4_SHORT * 1.2) {
+      pageW = A4_SHORT;
+      pageH = A4_SHORT * (imgH / imgW);
+    }
+  }
+
+  drawW = pageW;
+  drawH = pageH;
+
+  const page = pdfDoc.addPage([pageW, pageH]);
   page.drawImage(image, {
-    x: (A4_WIDTH - drawW) / 2,
-    y: (A4_HEIGHT - drawH) / 2,
+    x: 0,
+    y: 0,
     width: drawW,
     height: drawH,
   });
@@ -493,28 +603,26 @@ async function createPdfFromImage(file) {
   return pdfDoc;
 }
 
-// --- Stamp a single page ---
-function stampPage(page, label, fontSize, japaneseFont, pos) {
-  const { width, height } = page.getSize();
-  const textWidth = japaneseFont.widthOfTextAtSize(label, fontSize);
-  const textHeight = fontSize;
-  const padding = 12;
-  const margin = 20;
-  const boxW = textWidth + padding * 2;
-  const boxH = textHeight + padding * 2;
+// --- Stamp a page with canvas-rendered image ---
+async function stampPage(page, pdfDoc, label, fontSize, pos) {
+  const stamp = await createStampImageBytes(label, fontSize);
+  const stampImg = await pdfDoc.embedPng(stamp.bytes);
 
+  const { width, height } = page.getSize();
+  const margin = 12;
   let x, y;
+
   switch (pos) {
     case 'top-right':
-      x = width - boxW - margin;
-      y = height - boxH - margin;
+      x = width - stamp.displayWidth - margin;
+      y = height - stamp.displayHeight - margin;
       break;
     case 'top-left':
       x = margin;
-      y = height - boxH - margin;
+      y = height - stamp.displayHeight - margin;
       break;
     case 'bottom-right':
-      x = width - boxW - margin;
+      x = width - stamp.displayWidth - margin;
       y = margin;
       break;
     case 'bottom-left':
@@ -523,24 +631,11 @@ function stampPage(page, label, fontSize, japaneseFont, pos) {
       break;
   }
 
-  // White background rectangle
-  page.drawRectangle({
+  page.drawImage(stampImg, {
     x: x,
     y: y,
-    width: boxW,
-    height: boxH,
-    color: PDFLib.rgb(1, 1, 1),
-    borderColor: PDFLib.rgb(0.75, 0.22, 0.17),
-    borderWidth: 2,
-  });
-
-  // Stamp text
-  page.drawText(label, {
-    x: x + padding,
-    y: y + padding + 2,
-    size: fontSize,
-    font: japaneseFont,
-    color: PDFLib.rgb(0.75, 0.22, 0.17),
+    width: stamp.displayWidth,
+    height: stamp.displayHeight,
   });
 }
 
@@ -549,24 +644,13 @@ btnProcess.addEventListener('click', async () => {
   btnProcess.disabled = true;
   btnProcess.textContent = '処理中...';
 
-  const label = getStampLabel();
-  const outputName = getFileName() + '.pdf';
   const pos = stampPosition.value;
-  const fontSize = parseInt(stampSize.value) || 28;
-
-  // Load font once
-  let fontBytes;
-  try {
-    fontBytes = await loadFont();
-  } catch (err) {
-    console.error(err);
-    alert('フォントの読み込みに失敗しました。インターネット接続を確認してください。');
-    btnProcess.textContent = 'スタンプを押して出力';
-    btnProcess.disabled = files.length === 0;
-    return;
-  }
+  const fontSize = parseInt(stampSize.value) || 24;
 
   for (let i = 0; i < files.length; i++) {
+    const label = getStampLabel(i);
+    const outputName = getFileName(i) + '.pdf';
+
     files[i].status = 'processing';
     updateFileList();
 
@@ -574,22 +658,16 @@ btnProcess.addEventListener('click', async () => {
       let pdfDoc;
 
       if (isImageFile(files[i].file)) {
-        // Image -> PDF conversion
         pdfDoc = await createPdfFromImage(files[i].file);
       } else {
-        // Load existing PDF
         const arrayBuffer = await files[i].file.arrayBuffer();
         pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
       }
 
-      // Register fontkit and embed font
-      pdfDoc.registerFontkit(fontkit);
-      const japaneseFont = await pdfDoc.embedFont(fontBytes);
-
       // Stamp ONLY the first page
       const pages = pdfDoc.getPages();
       if (pages.length > 0) {
-        stampPage(pages[0], label, fontSize, japaneseFont, pos);
+        await stampPage(pages[0], pdfDoc, label, fontSize, pos);
       }
 
       const pdfBytes = await pdfDoc.save();
@@ -619,6 +697,7 @@ btnProcess.addEventListener('click', async () => {
 });
 
 // Init
+updateCategoryLabels();
 updatePreview();
 </script>
 </body>
